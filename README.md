@@ -115,7 +115,7 @@ Valida al usuario y devuelve un Bearer Token (vence en 1 h). Acepta al administr
   "token": "eyJhbGciOiJIUzI1NiIs...",
   "type": "Bearer",
   "expiresIn": "1h",
-  "user": { "email": "admin@techlab.com", "username": "admin", "role": "admin" }
+  "user": { "email": "prueba@gmail.com", "username": "admin", "role": "admin" }
 }
 ```
 
