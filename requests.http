@@ -1,0 +1,54 @@
+### Cambiar por la URL de Vercel para probar producción
+@url = http://localhost:3000
+
+### Login (copiar el token de la respuesta abajo)
+POST {{url}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@techlab.com", "password": "cambia_esta_clave" }
+
+###
+@token = PEGAR_TOKEN_ACA
+
+### Listar productos
+GET {{url}}/api/products
+Authorization: Bearer {{token}}
+
+### Obtener producto por id
+GET {{url}}/api/products/ID_DEL_PRODUCTO
+Authorization: Bearer {{token}}
+
+### Crear producto
+POST {{url}}/api/products/create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Remera", "precio": 90, "stock": 10, "categoria": "Remeras" }
+
+### Actualizar producto
+PUT {{url}}/api/products/ID_DEL_PRODUCTO
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "precio": 95 }
+
+### Eliminar producto
+DELETE {{url}}/api/products/ID_DEL_PRODUCTO
+Authorization: Bearer {{token}}
+
+### 404 - ruta inexistente
+GET {{url}}/no-existe
+
+### 401 - sin token
+GET {{url}}/api/products
+
+### 403 - token inválido
+GET {{url}}/api/products
+Authorization: Bearer token_falso
+
+### 400 - datos inválidos
+POST {{url}}/api/products/create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "", "precio": "caro" }
