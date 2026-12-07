@@ -6,6 +6,7 @@ import bodyParser from "body-parser";
 import productsRouter from "./src/routes/products.routes.js";
 import authRouter from "./src/routes/auth.routes.js";
 import { notFound, errorHandler } from "./src/middlewares/error.middleware.js";
+import { homePage } from "./src/views/home.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,8 +15,13 @@ const PORT = process.env.PORT || 3000;
 app.use(cors()); // habilita peticiones de origen cruzado para los frontends
 app.use(bodyParser.json()); // interpreta body en formato JSON
 
-// --- Ruta raíz (útil para verificar el despliegue) ---
+// --- Panel web para probar la API desde el navegador ---
 app.get("/", (req, res) => {
+  res.type("html").send(homePage);
+});
+
+// --- Estado de la API (útil para verificar el despliegue) ---
+app.get("/api", (req, res) => {
   res.json({
     message: "API de productos TechLab funcionando",
     endpoints: {

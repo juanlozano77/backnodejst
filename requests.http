@@ -1,5 +1,5 @@
 ### Cambiar por la URL de Vercel para probar producción
-@url = http://localhost:3000
+@url = https://backnodejst.vercel.app
 
 ### Login (copiar el token de la respuesta abajo)
 POST {{url}}/auth/login
