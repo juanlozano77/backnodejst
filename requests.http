@@ -52,3 +52,16 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "nombre": "", "precio": "caro" }
+
+### Crear usuario (requiere token)
+POST {{url}}/api/users/create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "username": "maria", "email": "maria@techlab.com", "password": "clave123" }
+
+### Login con el usuario creado
+POST {{url}}/auth/login
+Content-Type: application/json
+
+{ "email": "maria@techlab.com", "password": "clave123" }

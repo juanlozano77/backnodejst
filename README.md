@@ -1,138 +1,267 @@
-# API de Productos – TechLab
+# Proyecto final Node.js · TechLab
 
-API REST para administrar el catálogo de productos (CRUD) con **Node.js + Express**, base de datos **Firestore (Firebase)** y autenticación con **JWT**. Desplegada en **Vercel**.
+API REST para que la tienda oficial de un cliente administre su catálogo de productos (crear, leer, actualizar y eliminar). Tiene una arquitectura en capas, persiste los datos en **Cloud Firestore** de [Firebase](https://firebase.google.com/), protege las rutas con **JWT** y está desplegada en **Vercel**.
 
-**URL pública:** https://backnodejst.vercel.app
+🌐 **URL pública:** https://backnodejst.vercel.app
 
-- Panel web para probarla: https://backnodejst.vercel.app/
-- Estado de la API: https://backnodejst.vercel.app/api
+| | |
+|---|---|
+| 🖥️ Panel web para probarla | https://backnodejst.vercel.app/ |
+| ✅ Estado de la API | https://backnodejst.vercel.app/api |
 
-## Estructura
+## 📌 Descripción
+
+API REST construida con Node.js y Express para manejar productos y usuarios.
+Incluye:
+
+- Arquitectura en capas: rutas → controladores → servicios → modelos.
+- Persistencia en Firestore (colecciones `products` y `users`).
+- Autenticación con JWT (Bearer Token) y middleware que protege las rutas.
+- Contraseñas de usuarios guardadas con hash (`scrypt`), nunca en texto plano.
+- Validación de datos de productos y usuarios (tipos, campos obligatorios, formato de email).
+- Manejo centralizado de errores: 400, 401, 403, 404 y 500.
+- CORS configurable para los frontends de la empresa.
+- Panel web simple y colección de Postman para probarla.
+
+## 🗂️ Estructura
 
 ```
-index.js                      Punto de entrada: servidor Express, CORS, body-parser, 404 y errores
-postman_collection.json       Colección de Postman con todas las pruebas
-requests.http                 Las mismas pruebas para la extensión REST Client de VS Code
+index.js                      Servidor Express: CORS, body-parser, rutas, 404 y errores
 src/
   config/firebase.js          Conexión a Firebase / Firestore
-  models/product.model.js     Acceso a datos (Firestore)
-  services/                   Lógica de negocio y validaciones
+  routes/                     products.routes.js · auth.routes.js · users.routes.js
   controllers/                Reciben la petición y arman la respuesta
-  routes/                     products.routes.js y auth.routes.js
-  middlewares/                auth.middleware.js (JWT) y error.middleware.js (404/500)
-  utils/httpError.js          Error con código HTTP + timeout para Firestore
-  views/home.js               Panel web (login + CRUD) servido en "/"
+  services/                   Lógica de negocio y validaciones
+  models/                     Acceso a Firestore (productos y usuarios)
+  middlewares/                auth.middleware.js (JWT) · error.middleware.js (404 / errores)
+  utils/                      httpError.js (errores + timeout) · password.js (hash)
+  views/home.js               Panel web servido en "/"
 scripts/seed.js               Carga productos iniciales
+postman_collection.json       Colección de Postman con todas las pruebas
+requests.http                 Las mismas pruebas para REST Client (VS Code)
 vercel.json                   Configuración de despliegue
 .env.example                  Variables de entorno necesarias
 ```
 
-## Endpoints
+## ⚙️ Ejecutar localmente
 
-| Método | Ruta | Auth | Descripción |
-|---|---|---|---|
-| GET | `/` | No | Panel web para probar la API |
-| GET | `/api` | No | Estado de la API |
-| POST | `/auth/login` | No | Recibe `{ email, password }` y devuelve un Bearer token |
-| GET | `/api/products` | Sí | Lista todos los productos |
-| GET | `/api/products/:id` | Sí | Devuelve un producto |
-| POST | `/api/products/create` | Sí | Crea un producto `{ nombre, precio, stock, categoria?, descripcion? }` |
-| PUT | `/api/products/:id` | Sí | Actualiza uno o más campos |
-| DELETE | `/api/products/:id` | Sí | Elimina un producto |
+Clonar el proyecto
 
-Las rutas protegidas requieren el header `Authorization: Bearer <token>`.
+```bash
+  git clone https://github.com/juanlozano77/<nombre-del-repo>.git
+```
 
-### Códigos de error
+Acceder al directorio e instalar dependencias
+
+```bash
+  cd <nombre-del-repo>
+  npm install
+```
+
+Configurar las variables de entorno: copiar `.env.example` como `.env` y completarlo
+
+```bash
+  PORT=3000
+  CORS_ORIGIN=                      # URLs permitidas separadas por coma (vacío = cualquiera)
+
+  # Firebase (Configuración del proyecto > Tus apps > App web)
+  FIREBASE_API_KEY=
+  FIREBASE_AUTH_DOMAIN=
+  FIREBASE_PROJECT_ID=
+  FIREBASE_STORAGE_BUCKET=
+  FIREBASE_MESSAGING_SENDER_ID=
+  FIREBASE_APP_ID=
+  FIRESTORE_COLLECTION=products
+  FIRESTORE_USERS_COLLECTION=users
+
+  # JWT
+  JWT_SECRET=                       # texto largo y aleatorio
+  JWT_EXPIRES_IN=1h
+
+  # Usuario administrador
+  ADMIN_EMAIL=
+  ADMIN_PASSWORD=
+```
+
+Cargar productos de ejemplo (opcional) y ejecutar
+
+```bash
+  npm run seed
+  npm run start
+```
+
+Queda disponible en http://localhost:3000 (panel web) y http://localhost:3000/api.
+
+## 🚧 Endpoints
+
+> 🔒 = requiere el header `Authorization: Bearer <token>`. El token se obtiene en el login.
+
+### 🔐 Auth
+
+#### Login
+**POST** `/auth/login`
+Valida al usuario y devuelve un Bearer Token (vence en 1 h). Acepta al administrador definido en el `.env` y a los usuarios registrados en Firestore.
+
+**Body (JSON):**
+```json
+{
+  "email": "admin@techlab.com",
+  "password": "tu_clave"
+}
+```
+
+**Respuesta 200:**
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "type": "Bearer",
+  "expiresIn": "1h",
+  "user": { "email": "admin@techlab.com", "username": "admin", "role": "admin" }
+}
+```
+
+---
+
+### 📦 Products
+
+#### Listar productos 🔒
+**GET** `/api/products`
+Devuelve todos los productos.
+
+---
+
+#### Obtener un producto 🔒
+**GET** `/api/products/:id`
+Devuelve el producto con el ID indicado (404 si no existe).
+
+---
+
+#### Crear producto 🔒
+**POST** `/api/products/create`
+Crea un nuevo producto. `nombre`, `precio` y `stock` son obligatorios.
+
+**Body (JSON):**
+```json
+{
+  "nombre": "Camisa manga larga",
+  "precio": 150,
+  "stock": 19,
+  "categoria": "Camisas",
+  "descripcion": "Algodón, talle M"
+}
+```
+
+---
+
+#### Actualizar producto 🔒
+**PUT** `/api/products/:id`
+Actualiza uno o más campos del producto.
+
+**Body (JSON):**
+```json
+{
+  "precio": 165,
+  "stock": 12
+}
+```
+
+---
+
+#### Eliminar producto 🔒
+**DELETE** `/api/products/:id`
+Elimina el producto con el ID indicado.
+
+---
+
+### 🚻 Users
+
+#### Crear usuario 🔒
+**POST** `/api/users/create`
+Registra un nuevo usuario (la contraseña se guarda con hash). Solo un usuario autenticado puede crear otros, para que nadie ajeno pueda registrarse y modificar el catálogo.
+
+**Body (JSON):**
+```json
+{
+  "username": "maria",
+  "email": "maria@techlab.com",
+  "password": "clave123"
+}
+```
+
+## ⚠️ Códigos de error
+
+Todas las respuestas de error tienen la forma `{ "error": "mensaje", "details": [...] }`.
 
 | Código | Cuándo |
 |---|---|
-| 400 | JSON mal formado, faltan datos o tienen tipos inválidos |
-| 401 | No se envió token, o email/contraseña incorrectos en el login |
+| 400 | JSON mal formado, faltan campos, tipos inválidos, email inválido o ya registrado |
+| 401 | No se envió token, o email/contraseña incorrectos |
 | 403 | Token inválido o vencido |
-| 404 | Ruta inexistente o producto con ese id inexistente |
-| 500 | Firestore no responde o error interno |
+| 404 | Ruta inexistente o producto inexistente |
+| 500 | Firestore no responde (timeout) o error interno |
 
-## 1. Firebase / Firestore
+## 🔥 Configuración de Firebase
 
-1. Entrá a https://console.firebase.google.com y creá un proyecto.
-2. **Compilación > Firestore Database > Crear base de datos** (modo de prueba para empezar).
-3. Creá la colección `products` y un primer documento con los campos:
-   - `nombre` (string), `precio` (number), `stock` (number), `categoria` (string)
-4. **Configuración del proyecto > Tus apps > Web (`</>`)**: registrá una app y copiá los valores de `firebaseConfig` al `.env`.
-5. Reglas: el modo de prueba vence a los 30 días. Como esta API usa el SDK web, las reglas tienen que permitir leer/escribir la colección `products` (la protección real la hace el JWT de la API). Ejemplo:
+1. En https://console.firebase.google.com crear un proyecto.
+2. **Firestore Database > Crear base de datos**.
+3. Crear la colección `products` con un primer documento: `nombre` (string), `precio` (number), `stock` (number), `categoria` (string). La colección `users` se crea sola con el primer registro.
+4. **Configuración del proyecto > Tus apps > Web (`</>`)**: copiar los valores de `firebaseConfig` al `.env`.
+5. Reglas: el modo de prueba vence a los 30 días. Como la API usa el SDK web, las reglas deben permitir acceso a ambas colecciones (la protección la hace el JWT de la API):
    ```
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
        match /products/{id} { allow read, write: if true; }
+       match /users/{id}    { allow read, write: if true; }
      }
    }
    ```
+   > Para un entorno real conviene usar `firebase-admin` con una cuenta de servicio y cerrar las reglas por completo.
 
-## 2. Ejecutar en local
+## 🚀 Despliegue en Vercel (CI/CD)
 
-```bash
-npm install
-cp .env.example .env      # completar con tus datos
-npm run seed              # opcional: carga 4 productos de ejemplo
-npm run start             # http://localhost:3000
-```
+1. Subir el proyecto a GitHub (el `.env` está en `.gitignore` y nunca se sube).
+2. En https://vercel.com: **Add New > Project** > importar el repositorio. Framework: **Other**.
+3. En **Environment Variables** cargar todas las variables del `.env`, excepto `PORT`.
+4. **Deploy**. Cada `git push` a `main` despliega automáticamente una nueva versión.
+5. Si se cambia una variable de entorno: **Deployments > ⋯ > Redeploy**.
 
-Abrí http://localhost:3000 para usar el panel web, o probá los endpoints con `postman_collection.json` (cambiando la variable `url` a `http://localhost:3000`) o con `requests.http`.
-
-## 3. GitHub
-
-```bash
-git init
-git add .
-git commit -m "API de productos con Express, Firestore y JWT"
-git branch -M main
-git remote add origin https://github.com/<tu-usuario>/api-productos-techlab.git
-git push -u origin main
-```
-
-El `.env` está en `.gitignore`: **nunca** se sube al repositorio.
-
-## 4. Despliegue en Vercel (CI/CD)
-
-1. Entrá a https://vercel.com con tu cuenta de GitHub > **Add New > Project** > importá el repositorio.
-2. Framework Preset: **Other**. No hace falta build command.
-3. En **Environment Variables** cargá cada variable del `.env` (FIREBASE_*, JWT_SECRET, JWT_EXPIRES_IN, ADMIN_EMAIL, ADMIN_PASSWORD, FIRESTORE_COLLECTION). No cargues `PORT`.
-4. **Deploy**. Vercel te da una URL pública, en este caso `https://backnodejst.vercel.app`.
-5. A partir de ahí, cada `git push` a `main` despliega automáticamente una nueva versión (integración continua). Si cambiás una variable de entorno, hacé **Redeploy** para que tome efecto.
-
-## 5. Pruebas finales en producción
+## 🧪 Pruebas
 
 ### Panel web
-Entrá a https://backnodejst.vercel.app/, iniciá sesión con el usuario administrador y desde ahí podés listar, crear, editar y eliminar productos. El panel usa la misma API (login con JWT y rutas protegidas), y los errores se muestran con su código de estado.
+Entrar a https://backnodejst.vercel.app/, iniciar sesión y listar, crear, editar o eliminar productos. Los errores se muestran con su código de estado.
 
 ### Postman
-1. En Postman: **Import** y elegí `postman_collection.json`.
-2. En la colección, pestaña **Variables**, completá `email` y `password` con el usuario administrador.
-3. Hacé clic derecho en la colección y elegí **Run collection**. Las pruebas corren en orden:
+1. **Import** > `postman_collection.json`.
+2. En la colección, pestaña **Variables**: completar `email` y `password` del administrador.
+3. Clic derecho en la colección > **Run collection**. Se ejecutan 16 pedidos, en orden:
    - **Login:** guarda el token automáticamente.
-   - **CRUD:** crea un producto, lo consulta, lo actualiza, lo elimina y verifica que ya no exista.
+   - **CRUD de productos:** crea un producto, lo consulta, lo actualiza, lo elimina y verifica que ya no exista.
+   - **Usuarios:** registra un usuario, inicia sesión con él y prueba el email duplicado y los datos inválidos.
    - **Errores:** 404, 401, 403 y 400.
 
    Cada pedido verifica el código de estado esperado.
 
-### curl / PowerShell
+### PowerShell
 
-```bash
-URL=https://backnodejst.vercel.app
+```powershell
+$url = "https://backnodejst.vercel.app"
+$r = Invoke-RestMethod -Method Post -Uri "$url/auth/login" -ContentType "application/json" -Body '{"email":"TU_MAIL","password":"TU_CLAVE"}'
+$h = @{Authorization = "Bearer $($r.token)"}
 
-# Login
-curl -X POST $URL/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"admin@techlab.com","password":"TU_CLAVE"}'
-
-# Con el token recibido
-curl $URL/api/products -H "Authorization: Bearer TOKEN"
-curl -X POST $URL/api/products/create -H "Authorization: Bearer TOKEN" \
-  -H "Content-Type: application/json" -d '{"nombre":"Remera","precio":90,"stock":10}'
-curl -X DELETE $URL/api/products/ID -H "Authorization: Bearer TOKEN"
-
-# Errores esperados
-curl $URL/ruta-inexistente           # 404
-curl $URL/api/products               # 401
-curl $URL/api/products -H "Authorization: Bearer xxx"   # 403
+Invoke-RestMethod -Uri "$url/api/products" -Headers $h
+Invoke-RestMethod -Method Post -Uri "$url/api/products/create" -Headers $h -ContentType "application/json" -Body '{"nombre":"Remera","precio":90,"stock":10}'
 ```
+
+## 💻 Tecnologías
+
+- [Node.js](https://nodejs.org)
+- [Express](https://expressjs.com)
+- [Firebase / Cloud Firestore](https://firebase.google.com/products/firestore)
+- [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken)
+- [cors](https://github.com/expressjs/cors) · [body-parser](https://github.com/expressjs/body-parser) · [dotenv](https://github.com/motdotla/dotenv)
+- [Vercel](https://vercel.com)
+
+## 👤 Autor
+
+- [Juan Lozano](https://github.com/juanlozano77)
