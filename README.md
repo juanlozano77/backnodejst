@@ -79,8 +79,8 @@ Configurar las variables de entorno: copiar `.env.example` como `.env` y complet
   JWT_EXPIRES_IN=1h
 
   # Usuario administrador
-  ADMIN_EMAIL=
-  ADMIN_PASSWORD=
+  ADMIN_EMAIL=prueba@gmail.com  
+  ADMIN_PASSWORD=Talento2026
 ```
 
 Cargar productos de ejemplo (opcional) y ejecutar
