@@ -105,9 +105,8 @@ Valida al usuario y devuelve un Bearer Token (vence en 1 h). Acepta al administr
 **Body (JSON):**
 ```json
 {
-  "email": "admin@techlab.com",
-  "password": "tu_clave"
-}
+  "email": "prueba@gmail.com",
+  "password": "Talento2026"
 ```
 
 **Respuesta 200:**
